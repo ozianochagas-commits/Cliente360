@@ -52,7 +52,7 @@ select,input[type=text]{border:1px solid #c9ced4;border-radius:6px;padding:6px 8
 .kpi span{font-size:10px;text-transform:uppercase;color:var(--cinza);font-weight:700}
 .kpi.sel{border:2px solid var(--verde);background:var(--verde-claro)}.kpi.sel b{color:var(--verde-esc)}
 .kpi.ja b{color:var(--ok)}.kpi.op b{color:var(--nao)}
-#vCli .kpis{grid-template-columns:repeat(5,1fr)}.kpi.val b{color:var(--verde-esc)}
+#vCli .kpis{grid-template-columns:repeat(5,1fr)}.kpi.val b{color:var(--verde-esc)}.kpi.val{position:relative}.olho{position:absolute;top:8px;right:10px;border:1px solid var(--borda);background:#fff;border-radius:6px;cursor:pointer;font-size:15px;padding:2px 7px;line-height:1.2}.olho:hover{background:var(--verde-claro)}.olho.off{opacity:.55;text-decoration:line-through}
 .kpi.cob{background:var(--verde);border-color:var(--verde);color:#fff}.kpi.cob span{color:#d6f2e3}
 .curvas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .cv{border:1px solid var(--borda);border-radius:8px;padding:10px 14px;background:#fff;cursor:pointer}
@@ -199,7 +199,7 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
       <div class="kpi ja" data-kc="ja" title="Clique para ver os itens"><b id="kJa">0</b><span>Já compra</span></div>
       <div class="kpi op" data-kc="op" title="Clique para ver os itens"><b id="kOp">0</b><span>Oportunidade (não compra)</span></div>
       <div class="kpi cob"><b id="kCob">0%</b><span>Cobertura geral</span></div>
-      <div class="kpi val"><b id="kVal">—</b><span>Valor vendido (seleção)</span></div>
+      <div class="kpi val"><button type="button" id="btnVal" class="olho" title="Mostrar / ocultar os valores">👁</button><b id="kVal">—</b><span>Valor vendido (seleção)</span></div>
     </div>
     <div class="curvas" id="curvas"></div>
     <div class="tools">
@@ -301,6 +301,8 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const ordCurva = {AA:0,A:1,B:2,C:3,'Lançamento':4};
 const cls = c => c==='Lançamento'?'cL':'c'+c;
 
+let verVal=true; try{ verVal=localStorage.getItem('verVal')!=='0'; }catch(e){}
+const moeda=v=>verVal?fmtR(v):'R$ ••••••';
 const S = { cli:null, rep:-1, per:'', mont:new Set(), cx:new Set(), grp:new Set(), lin:new Set(), curva:null, st:'', busca:'', sortP:['curva',1], sortX:['cob',-1], view:'cli', visao:'cli', plFab:'', plPer:'', plBusca:'', dist:0, dSt:'', dBusca:'', dSort:['curva',1], dLeit:'est', dTipo:null, dUf:new Set(), dOpen:new Set(), dMarc:new Set(), dSoSel:false, dFils:new Set() };
 
 function indexar(){
@@ -453,7 +455,8 @@ function desenharCliente(){
   $('kSel').textContent=fmtN(base.length); $('kJa').textContent=S.cli!==null?fmtN(ja.length):'—';
   $('kOp').textContent=S.cli!==null?fmtN(base.length-ja.length):'—';
   document.querySelectorAll('#vCli .kpis .kpi[data-kc]').forEach(k=>k.classList.toggle('ativo',({s:'ja',n:'op'})[S.st]===k.dataset.kc));
-  $('kVal').textContent=S.cli!==null?fmtR(base.reduce((a,i)=>{const x=m.get(i);return a+(x&&x.v>0?x.v:0);},0)):'—';
+  $('btnVal').classList.toggle('off',!verVal);
+  $('kVal').textContent=S.cli!==null?moeda(base.reduce((a,i)=>{const x=m.get(i);return a+(x&&x.v>0?x.v:0);},0)):'—';
   $('kCob').textContent=S.cli!==null&&base.length?(100*ja.length/base.length).toFixed(1)+'%':'—';
   const grupos=[['AA / A',['AA','A'],'--aa'],['B',['B'],'--b'],['C',['C'],'--c'],['Lançamentos',['Lançamento'],'--l']];
   if(base.some(i=>!P[i][2])) grupos.push(['Sem curva',[''],'--c']);
@@ -479,7 +482,7 @@ function desenharCliente(){
     return `<tr><td class="cod">${esc(p[0])}</td><td>${esc(p[1])}${p[9]?' <small style="color:var(--nao)">(venda suspensa)</small>':''}</td><td class="n"><b>${P[i][10]}</b></td><td>${esc(cxDe(i))}</td><td class="ap" title="${esc(P[i][5]||'')}">${esc(P[i][5]||'')}</td><td>${esc(p[3])}</td><td class="cod">${esc(p[6])}</td>
       <td><span class="badge ${cls(p[2])}">${p[2]==='Lançamento'?'L':(p[2]||'—')}</span></td>
       <td>${S.cli===null?'—':`<span class="st ${ok?'s':(x&&x.g>0)?'a':'n'}" ${(!ok&&x&&x.g>0)?'title="Comprou e devolveu"':''}>${ok?'Compra':(x&&x.g>0)?'Devolveu':'Não compra'}</span>`}</td>
-      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td class="n">${ok?fmtR(x.v):(S.cli===null?'':'<span style="color:#c4c9c6">R$ 0,00</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="12" class="vazio">Nenhum produto na seleção.</td></tr>');
+      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td class="n">${ok?moeda(x.v):(S.cli===null?'':'<span style="color:#c4c9c6">R$ 0,00</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="12" class="vazio">Nenhum produto na seleção.</td></tr>');
 }
 
 function tipoLojaD(d,l){ return d.cd&&d.cd.includes(l)?'CD':'V'; }
@@ -1001,6 +1004,7 @@ $('btnPdf').onclick=()=>pdfCaixas('cli'); $('dBtnPdf').onclick=()=>pdfCaixas('di
 function baixar(linhas,cab,nome){
   const ws=XLSX.utils.aoa_to_sheet([cab,...linhas]); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Dados'); XLSX.writeFile(wb,nome);
 }
+$('btnVal').onclick=()=>{ verVal=!verVal; try{ localStorage.setItem('verVal',verVal?'1':'0'); }catch(e){} desenharCliente(); };
 $('btnExp').onclick=()=>{
   const m=S.cli!==null?(S._idx.get(S.cli)||new Map()):new Map();
   baixar(S._rowsP.map(i=>{const x=m.get(i),ok=comprou(x),p=P[i];return [p[0],p[1],p[10],p[5],p[3],p[6],p[2],S.cli===null?'':ok?'Compra':'Não compra',ok?x.q:'',ok?Math.round(x.v*100)/100:'',ok&&x.last?serial2str(x.last):''];}),
