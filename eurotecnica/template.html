@@ -301,7 +301,7 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const ordCurva = {AA:0,A:1,B:2,C:3,'Lançamento':4};
 const cls = c => c==='Lançamento'?'cL':'c'+c;
 
-let verVal=true; try{ verVal=localStorage.getItem('verVal')!=='0'; }catch(e){}
+let verVal=false;   // sempre abre oculto: o valor só aparece quando o usuário clica no olho
 const moeda=v=>verVal?fmtR(v):'\u00a0';   // oculto: não mostra nada
 const S = { cli:null, rep:-1, per:'', mont:new Set(), cx:new Set(), grp:new Set(), lin:new Set(), curva:null, st:'', busca:'', sortP:['curva',1], sortX:['cob',-1], view:'cli', visao:'cli', plFab:'', plPer:'', plBusca:'', dist:0, dSt:'', dBusca:'', dSort:['curva',1], dLeit:'est', dTipo:null, dUf:new Set(), dOpen:new Set(), dMarc:new Set(), dSoSel:false, dFils:new Set() };
 
@@ -1005,7 +1005,7 @@ $('btnPdf').onclick=()=>pdfCaixas('cli'); $('dBtnPdf').onclick=()=>pdfCaixas('di
 function baixar(linhas,cab,nome){
   const ws=XLSX.utils.aoa_to_sheet([cab,...linhas]); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Dados'); XLSX.writeFile(wb,nome);
 }
-$('btnVal').onclick=()=>{ verVal=!verVal; try{ localStorage.setItem('verVal',verVal?'1':'0'); }catch(e){} desenharCliente(); };
+$('btnVal').onclick=()=>{ verVal=!verVal; desenharCliente(); };
 $('btnExp').onclick=()=>{
   const m=S.cli!==null?(S._idx.get(S.cli)||new Map()):new Map();
   baixar(S._rowsP.map(i=>{const x=m.get(i),ok=comprou(x),p=P[i];return [p[0],p[1],p[10],p[5],p[3],p[6],p[2],S.cli===null?'':ok?'Compra':'Não compra',ok?x.q:'',ok?Math.round(x.v*100)/100:'',ok&&x.last?serial2str(x.last):''];}),
