@@ -199,7 +199,7 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
       <div class="kpi ja" data-kc="ja" title="Clique para ver os itens"><b id="kJa">0</b><span>Já compra</span></div>
       <div class="kpi op" data-kc="op" title="Clique para ver os itens"><b id="kOp">0</b><span>Oportunidade (não compra)</span></div>
       <div class="kpi cob"><b id="kCob">0%</b><span>Cobertura geral</span></div>
-      <div class="kpi val"><button type="button" id="btnVal" class="olho" title="Mostrar / ocultar os valores">👁</button><b id="kVal">—</b><span>Valor vendido (seleção)</span></div>
+      <div class="kpi val"><button type="button" id="btnVal" class="olho" title="Mostrar / ocultar os valores">👁</button><b id="kVal">—</b><span id="kValLbl">Valor vendido (seleção)</span></div>
     </div>
     <div class="curvas" id="curvas"></div>
     <div class="tools">
@@ -455,7 +455,7 @@ function desenharCliente(){
   $('kSel').textContent=fmtN(base.length); $('kJa').textContent=S.cli!==null?fmtN(ja.length):'—';
   $('kOp').textContent=S.cli!==null?fmtN(base.length-ja.length):'—';
   document.querySelectorAll('#vCli .kpis .kpi[data-kc]').forEach(k=>k.classList.toggle('ativo',({s:'ja',n:'op'})[S.st]===k.dataset.kc));
-  $('btnVal').classList.toggle('off',!verVal);
+  $('btnVal').classList.toggle('off',!verVal); $('kValLbl').style.visibility=verVal?'':'hidden';
   $('kVal').textContent=S.cli!==null?moeda(base.reduce((a,i)=>{const x=m.get(i);return a+(x&&x.v>0?x.v:0);},0)):'—';
   $('kCob').textContent=S.cli!==null&&base.length?(100*ja.length/base.length).toFixed(1)+'%':'—';
   const grupos=[['AA / A',['AA','A'],'--aa'],['B',['B'],'--b'],['C',['C'],'--c'],['Lançamentos',['Lançamento'],'--l']];
