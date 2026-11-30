@@ -476,7 +476,7 @@ function desenharCliente(){
   const [k,d]=S.sortP; lista.sort((a,b)=>{const x=val(a,k),y=val(b,k); return (x>y?1:x<y?-1:0)*d||(P[a][0]>P[b][0]?1:-1);});
   S._rowsP=lista;
   const cols=[['cod','Código'],['desc','Produto'],['qa','Qtd. aplicada','n'],['cx','Caixa(s)'],['ap','Aplicação'],['grupo','Grupo'],['pc','Cód. Padre Cícero'],['curva','Curva'],['st','Status'],['q','Qtd comprada','n'],['v','Valor vendido','n'],['last','Última compra']];
-  $('thP').innerHTML='<tr>'+cols.map(([k,t,n])=>`<th class="${n||''}" data-s="${k}">${t}${S.sortP[0]===k?(S.sortP[1]>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+  $('thP').innerHTML='<tr>'+cols.map(([k,t,n])=>k==='v'&&!verVal?'<th class="n"></th>':`<th class="${n||''}" data-s="${k}">${t}${S.sortP[0]===k?(S.sortP[1]>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
   $('nProd').textContent='('+fmtN(lista.length)+')';
   renderChunk('P',$('tbP'),lista,i=>{const x=m.get(i), ok=comprou(x), p=P[i];
     return `<tr><td class="cod">${esc(p[0])}</td><td>${esc(p[1])}${p[9]?' <small style="color:var(--nao)">(venda suspensa)</small>':''}</td><td class="n"><b>${P[i][10]}</b></td><td>${esc(cxDe(i))}</td><td class="ap" title="${esc(P[i][5]||'')}">${esc(P[i][5]||'')}</td><td>${esc(p[3])}</td><td class="cod">${esc(p[6])}</td>
