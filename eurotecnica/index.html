@@ -963,11 +963,11 @@ function pdfCaixas(modo){
     if(!dist){
       const ok=[], no=[];
       itens.forEach(i=>{ const x=m.get(i), comp=comprou(x); const p=P[i];
-        if(comp) ok.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td class="n">${fmtN(x.q)}</td><td>${x.last?serial2str(x.last):''}</td></tr>`);
-        else no.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td colspan="2">${x&&x.g>0?'comprou e devolveu':''}</td></tr>`); });
+        if(comp) ok.push(`<tr><td class="cd">${esc(p[0])}</td><td class="cd">${esc(p[6]||'')}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td class="n">${fmtN(x.q)}</td><td>${x.last?serial2str(x.last):''}</td></tr>`);
+        else no.push(`<tr><td class="cd">${esc(p[0])}</td><td class="cd">${esc(p[6]||'')}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td colspan="2">${x&&x.g>0?'comprou e devolveu':''}</td></tr>`); });
       const pc=itens.length?(100*ok.length/itens.length).toFixed(1):'0.0';
       resumo=`<div class="res"><b class="v">${ok.length}</b> de ${itens.length} itens comprados <i>(${pc}%)</i><span class="x"><b class="r">${no.length}</b> não comprou</span></div>`;
-      blocos=tab('ok','✔ COMPROU',[['Código','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Qtd. comprada','n',22],['Última compra','',24]],ok)+tab('no','✘ NÃO COMPROU',[['Código','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Obs.','',46,2]],no);
+      blocos=tab('ok','✔ COMPROU',[['Código','',24],['Cód. Padre Cícero','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Qtd. comprada','n',22],['Última compra','',24]],ok)+tab('no','✘ NÃO COMPROU',[['Código','',24],['Cód. Padre Cícero','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Obs.','',46,2]],no);
     } else {
       const tem=[], nao=[]; let nEst=0;
       itens.forEach(i=>{ const q=est?estPart(d,i,null).q:0, cad=d.c[i]!==undefined, ex=cad||q>0, p=P[i];
