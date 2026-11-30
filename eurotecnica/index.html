@@ -663,7 +663,7 @@ async function nuvemSalvarPlano(p){
 }
 async function nuvemExcluirPlano(id){ try{ await sb('euro_planos?id=eq.'+encodeURIComponent(id),{method:'DELETE'}); nuvemStatus('ok'); }catch(e){ nuvemStatus('offline','Não consegui excluir no sistema ('+e.message+'): o plano volta na próxima atualização.'); } }
 async function nuvemSalvarFabrica(n){ try{ await sb('euro_fabricas?on_conflict=nome',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify([{nome:n}])}); nuvemStatus('ok'); }catch(e){ nuvemStatus('offline',e.message); } }
-const numBR=t=>{ t=String(t||'').replace(/R\$|\s/g,''); if(!t) return null; if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.'); const n=parseFloat(t); return isNaN(n)?null:n; };
+const numBR=t=>{ t=String(t||'').replace(/R\$|\s/g,''); if(!t) return null; if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.'); else if(/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,''); const n=parseFloat(t); return isNaN(n)?null:n; };
 const anoBase=()=>Math.max(...T.map(t=>+t[1].slice(0,4)),new Date().getFullYear());
 function fatAuto(pl){ // soma das vendas dos clientes (códigos) no período do plano
   const cods=new Set(String(pl.cod||'').split(/[,;\s]+/).filter(Boolean)); if(!cods.size) return null;
