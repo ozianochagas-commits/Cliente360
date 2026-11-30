@@ -957,17 +957,17 @@ function pdfCaixas(modo){
   const per=S.per?mesNome(S.per):'todo o período', hoje=new Date().toLocaleDateString('pt-BR')+' '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const ord=(a,b)=>((ordCurva[P[a][2]]??9)-(ordCurva[P[b][2]]??9))||P[a][0].localeCompare(P[b][0]);
   const bd=i=>`<span class="b b${P[i][2]==='Lançamento'?'L':(P[i][2]||'x')}">${P[i][2]==='Lançamento'?'L':(P[i][2]||'—')}</span>`;
-  const tab=(cls,tit,cab,linhas)=>`<div class="sec ${cls}"><h3>${tit} <small>(${linhas.length})</small></h3>${linhas.length?`<table><thead><tr>${cab.map(([t,n])=>`<th class="${n||''}">${t}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`:'<p class="vz">Nenhum item.</p>'}</div>`;
+  const tab=(cls,tit,cab,linhas)=>`<div class="sec ${cls}"><h3>${tit} <small>(${linhas.length})</small></h3>${linhas.length?`<table><thead><tr>${cab.map(([t,n,w,sp])=>`<th class="${n||''}"${w?` style="width:${w}mm"`:''}${sp?` colspan="${sp}"`:''}>${t}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`:'<p class="vz">Nenhum item.</p>'}</div>`;
   const pag=sel.map(c=>{
     const itens=c.p.slice().sort(ord); let resumo, blocos;
     if(!dist){
       const ok=[], no=[];
       itens.forEach(i=>{ const x=m.get(i), comp=comprou(x); const p=P[i];
         if(comp) ok.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td class="n">${fmtN(x.q)}</td><td>${x.last?serial2str(x.last):''}</td></tr>`);
-        else no.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td>${x&&x.g>0?'comprou e devolveu':''}</td></tr>`); });
+        else no.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td><td colspan="2">${x&&x.g>0?'comprou e devolveu':''}</td></tr>`); });
       const pc=itens.length?(100*ok.length/itens.length).toFixed(1):'0.0';
       resumo=`<div class="res"><b class="v">${ok.length}</b> de ${itens.length} itens comprados <i>(${pc}%)</i><span class="x"><b class="r">${no.length}</b> não comprou</span></div>`;
-      blocos=tab('ok','✔ COMPROU',[['Código'],['Produto'],['Qtd. aplic.','n'],['Curva'],['Qtd. comprada','n'],['Última compra']],ok)+tab('no','✘ NÃO COMPROU',[['Código'],['Produto'],['Qtd. aplic.','n'],['Curva'],['Obs.']],no);
+      blocos=tab('ok','✔ COMPROU',[['Código','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Qtd. comprada','n',22],['Última compra','',24]],ok)+tab('no','✘ NÃO COMPROU',[['Código','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],['Obs.','',46,2]],no);
     } else {
       const tem=[], nao=[]; let nEst=0;
       itens.forEach(i=>{ const q=est?estPart(d,i,null).q:0, cad=d.c[i]!==undefined, ex=cad||q>0, p=P[i];
@@ -976,7 +976,7 @@ function pdfCaixas(modo){
         else nao.push(`<tr><td class="cd">${esc(p[0])}</td><td>${esc(p[1])}</td><td class="n">${p[10]}</td><td>${bd(i)}</td></tr>`); });
       const pc=itens.length?(100*tem.length/itens.length).toFixed(1):'0.0';
       resumo=`<div class="res"><b class="v">${tem.length}</b> de ${itens.length} itens cadastrados <i>(${pc}%)</i>${est?`<span class="x"><b class="v">${nEst}</b> com estoque</span>`:''}<span class="x"><b class="r">${nao.length}</b> faltam cadastrar</span></div>`;
-      blocos=tab('ok','✔ O DISTRIBUIDOR TEM',[['Código'],['Cód. '+d.n],['Produto'],['Qtd. aplic.','n'],['Curva'],...(est?[['Estoque','n']]:[]),['Vendido','n']],tem)+tab('no','✘ NÃO TEM CADASTRO',[['Código'],['Produto'],['Qtd. aplic.','n'],['Curva']],nao);
+      blocos=tab('ok','✔ O DISTRIBUIDOR TEM',[['Código','',24],['Cód. '+d.n,'',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13],...(est?[['Estoque','n',22]]:[]),['Vendido','n',20]],tem)+tab('no','✘ NÃO TEM CADASTRO',[['Código','',24],['Produto'],['Qtd. aplic.','n',17],['Curva','',13]],nao);
     }
     const foto=c.f?`<img class="foto" src="${esc(new URL(c.f,location.href).href)}" alt="Caixa ${esc(c.n)}">`:`<div class="semfoto">${c.m==='FAMÍLIAS'?'Família de itens sem caixa':'Foto desta caixa não cadastrada'}</div>`;
     return `<section class="cx"><div class="topo"><div><b>EUROTÉCNICA 360</b> · ${dist?`Distribuidor: <b>${esc(d.n)}</b>`:`Cliente: <b>${esc(cl[1])}</b> (${esc(cl[0])}) · ${esc(cl[2])}-${esc(cl[3])}`}</div><div>${esc(hoje)}</div></div>
@@ -987,12 +987,13 @@ function pdfCaixas(modo){
     .barra{position:sticky;top:0;background:#111;color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:13px}.barra button{background:#009a4e;color:#fff;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
     .cx{page-break-after:always;padding:2mm 1mm}.cx:last-child{page-break-after:auto}.topo{display:flex;justify-content:space-between;color:#555;font-size:10px;border-bottom:2px solid #009a4e;padding-bottom:3px}
     h2{margin:7px 0 4px;font-size:17px;background:#111;color:#fff;padding:5px 10px;border-left:6px solid #009a4e}h2 small{font-size:10px;font-weight:400;color:#9fd9b8;margin-left:8px}
-    .foto{display:block;margin:4px auto 6px;max-width:100%;max-height:13.2cm;object-fit:contain;border:1px solid #ddd}.semfoto{margin:6px 0;padding:34px;text-align:center;background:#f1f3f2;color:#777;border:1px dashed #bbb}
+    .foto{display:block;margin:4px auto 6px;max-width:100%;max-height:9.5cm;object-fit:contain;border:1px solid #ddd}.semfoto{margin:6px 0;padding:34px;text-align:center;background:#f1f3f2;color:#777;border:1px dashed #bbb}
     .res{margin:4px 0 6px;font-size:12px;padding:6px 10px;background:#eaf6ef;border:1px solid #b9e0c9;border-radius:4px}.res .v{color:#0a7a40;font-size:15px}.res .r{color:#c0392b;font-size:15px}.res .x{margin-left:18px}.res i{color:#555}
     .sec{margin-top:7px}.sec h3{margin:0;padding:4px 8px;font-size:11.5px;color:#fff}.sec h3 small{font-weight:400}.sec.ok h3{background:#0a8f4a}.sec.no h3{background:#c0392b}
-    table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th{background:#eef1f0;text-align:left;font-size:9px;text-transform:uppercase;padding:3px 5px;border-bottom:1px solid #999}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}td{overflow-wrap:anywhere}.sec h3{break-after:avoid;page-break-after:avoid}thead{display:table-header-group}tr{page-break-inside:avoid}th{background:#eef1f0;text-align:left;font-size:9px;text-transform:uppercase;padding:3px 5px;border-bottom:1px solid #999}
     td{padding:2.5px 5px;border-bottom:1px solid #e3e6e5;vertical-align:top}.n{text-align:right;white-space:nowrap}.cd{white-space:nowrap}.sem{color:#c0720a;font-weight:700}.vz{margin:6px;color:#777}
     .b{display:inline-block;min-width:16px;text-align:center;color:#fff;border-radius:3px;font-weight:700;font-size:9px;padding:0 4px}.bAA{background:#006e38}.bA{background:#009a4e}.bB{background:#d98e04}.bC{background:#5b6770}.bL{background:#7a3fb0}.bx{background:#9aa3a8}
+    @media screen{body{background:#dfe3e1}.cx{background:#fff;width:210mm;max-width:100%;margin:12px auto;padding:9mm;box-shadow:0 2px 10px rgba(0,0,0,.25)}}
     @media print{.barra{display:none}}
   </style></head><body><div class="barra"><span>Para salvar em PDF: <b>Imprimir → Destino: Salvar como PDF</b></span><button onclick="window.print()">🖨 Imprimir / Salvar PDF</button></div>${pag}</body></html>`;
   const w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Permita pop-ups para este site e clique de novo.'); return; }
