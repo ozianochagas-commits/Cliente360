@@ -52,6 +52,7 @@ select,input[type=text]{border:1px solid #c9ced4;border-radius:6px;padding:6px 8
 .kpi span{font-size:10px;text-transform:uppercase;color:var(--cinza);font-weight:700}
 .kpi.sel{border:2px solid var(--verde);background:var(--verde-claro)}.kpi.sel b{color:var(--verde-esc)}
 .kpi.ja b{color:var(--ok)}.kpi.op b{color:var(--nao)}
+#vCli .kpis{grid-template-columns:repeat(5,1fr)}.kpi.val b{color:var(--verde-esc)}
 .kpi.cob{background:var(--verde);border-color:var(--verde);color:#fff}.kpi.cob span{color:#d6f2e3}
 .curvas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .cv{border:1px solid var(--borda);border-radius:8px;padding:10px 14px;background:#fff;cursor:pointer}
@@ -148,7 +149,7 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
 .modal .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .modal small{color:var(--cinza)}
-@media(max-width:800px){.pg{grid-template-columns:1fr}.kpis,.curvas{grid-template-columns:repeat(2,1fr)}.dd ul{min-width:260px}}
+@media(max-width:800px){.pg{grid-template-columns:1fr}.kpis,.curvas{grid-template-columns:repeat(2,1fr)}.dd ul{min-width:260px}#vCli .kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -198,6 +199,7 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
       <div class="kpi ja" data-kc="ja" title="Clique para ver os itens"><b id="kJa">0</b><span>Já compra</span></div>
       <div class="kpi op" data-kc="op" title="Clique para ver os itens"><b id="kOp">0</b><span>Oportunidade (não compra)</span></div>
       <div class="kpi cob"><b id="kCob">0%</b><span>Cobertura geral</span></div>
+      <div class="kpi val"><b id="kVal">—</b><span>Valor vendido (seleção)</span></div>
     </div>
     <div class="curvas" id="curvas"></div>
     <div class="tools">
@@ -451,6 +453,7 @@ function desenharCliente(){
   $('kSel').textContent=fmtN(base.length); $('kJa').textContent=S.cli!==null?fmtN(ja.length):'—';
   $('kOp').textContent=S.cli!==null?fmtN(base.length-ja.length):'—';
   document.querySelectorAll('#vCli .kpis .kpi[data-kc]').forEach(k=>k.classList.toggle('ativo',({s:'ja',n:'op'})[S.st]===k.dataset.kc));
+  $('kVal').textContent=S.cli!==null?fmtR(base.reduce((a,i)=>{const x=m.get(i);return a+(x&&x.v>0?x.v:0);},0)):'—';
   $('kCob').textContent=S.cli!==null&&base.length?(100*ja.length/base.length).toFixed(1)+'%':'—';
   const grupos=[['AA / A',['AA','A'],'--aa'],['B',['B'],'--b'],['C',['C'],'--c'],['Lançamentos',['Lançamento'],'--l']];
   if(base.some(i=>!P[i][2])) grupos.push(['Sem curva',[''],'--c']);
@@ -469,14 +472,14 @@ function desenharCliente(){
     return {cod:P[i][0],desc:P[i][1],qa:P[i][10],ap:P[i][5]||'',cx:cxDe(i),grupo:P[i][3],curva:ordCurva[P[i][2]]??9,st:comprou(x)?1:0,q:x.q,v:x.v,last:x.last,pc:P[i][6]}[k]; };
   const [k,d]=S.sortP; lista.sort((a,b)=>{const x=val(a,k),y=val(b,k); return (x>y?1:x<y?-1:0)*d||(P[a][0]>P[b][0]?1:-1);});
   S._rowsP=lista;
-  const cols=[['cod','Código'],['desc','Produto'],['qa','Qtd. aplicada','n'],['cx','Caixa(s)'],['ap','Aplicação'],['grupo','Grupo'],['pc','Cód. Padre Cícero'],['curva','Curva'],['st','Status'],['q','Qtd comprada','n'],['last','Última compra']];
+  const cols=[['cod','Código'],['desc','Produto'],['qa','Qtd. aplicada','n'],['cx','Caixa(s)'],['ap','Aplicação'],['grupo','Grupo'],['pc','Cód. Padre Cícero'],['curva','Curva'],['st','Status'],['q','Qtd comprada','n'],['v','Valor vendido','n'],['last','Última compra']];
   $('thP').innerHTML='<tr>'+cols.map(([k,t,n])=>`<th class="${n||''}" data-s="${k}">${t}${S.sortP[0]===k?(S.sortP[1]>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
   $('nProd').textContent='('+fmtN(lista.length)+')';
   renderChunk('P',$('tbP'),lista,i=>{const x=m.get(i), ok=comprou(x), p=P[i];
     return `<tr><td class="cod">${esc(p[0])}</td><td>${esc(p[1])}${p[9]?' <small style="color:var(--nao)">(venda suspensa)</small>':''}</td><td class="n"><b>${P[i][10]}</b></td><td>${esc(cxDe(i))}</td><td class="ap" title="${esc(P[i][5]||'')}">${esc(P[i][5]||'')}</td><td>${esc(p[3])}</td><td class="cod">${esc(p[6])}</td>
       <td><span class="badge ${cls(p[2])}">${p[2]==='Lançamento'?'L':(p[2]||'—')}</span></td>
       <td>${S.cli===null?'—':`<span class="st ${ok?'s':(x&&x.g>0)?'a':'n'}" ${(!ok&&x&&x.g>0)?'title="Comprou e devolveu"':''}>${ok?'Compra':(x&&x.g>0)?'Devolveu':'Não compra'}</span>`}</td>
-      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="11" class="vazio">Nenhum produto na seleção.</td></tr>');
+      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td class="n">${ok?fmtR(x.v):(S.cli===null?'':'<span style="color:#c4c9c6">R$ 0,00</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="12" class="vazio">Nenhum produto na seleção.</td></tr>');
 }
 
 function tipoLojaD(d,l){ return d.cd&&d.cd.includes(l)?'CD':'V'; }
@@ -1000,8 +1003,8 @@ function baixar(linhas,cab,nome){
 }
 $('btnExp').onclick=()=>{
   const m=S.cli!==null?(S._idx.get(S.cli)||new Map()):new Map();
-  baixar(S._rowsP.map(i=>{const x=m.get(i),ok=comprou(x),p=P[i];return [p[0],p[1],p[10],p[5],p[3],p[6],p[2],S.cli===null?'':ok?'Compra':'Não compra',ok?x.q:'',ok&&x.last?serial2str(x.last):''];}),
-    ['Código','Produto','Qtd. aplicada','Aplicação','Grupo','Cód. Padre Cícero','Curva','Status','Qtd comprada','Última compra'],'cliente360_'+(S.cli!==null?C[S.cli][0]:'catalogo')+'.xlsx');
+  baixar(S._rowsP.map(i=>{const x=m.get(i),ok=comprou(x),p=P[i];return [p[0],p[1],p[10],p[5],p[3],p[6],p[2],S.cli===null?'':ok?'Compra':'Não compra',ok?x.q:'',ok?Math.round(x.v*100)/100:'',ok&&x.last?serial2str(x.last):''];}),
+    ['Código','Produto','Qtd. aplicada','Aplicação','Grupo','Cód. Padre Cícero','Curva','Status','Qtd comprada','Valor vendido','Última compra'],'cliente360_'+(S.cli!==null?C[S.cli][0]:'catalogo')+'.xlsx');
 };
 $('btnExpCx').onclick=()=>baixar(S._rowsX.map(l=>[l.nome,l.cod,l.cid,l.rep,l.n,l.tot,+l.cob.toFixed(1),l.last?serial2str(l.last):'']),['Cliente','Código','Cidade','Representante','Códigos comprados','Códigos na seleção','Cobertura %','Última compra'],'caixa_x_clientes.xlsx');
 
