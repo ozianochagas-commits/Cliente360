@@ -302,7 +302,7 @@ const ordCurva = {AA:0,A:1,B:2,C:3,'Lançamento':4};
 const cls = c => c==='Lançamento'?'cL':'c'+c;
 
 let verVal=true; try{ verVal=localStorage.getItem('verVal')!=='0'; }catch(e){}
-const moeda=v=>verVal?fmtR(v):'R$ ••••••';
+const moeda=v=>verVal?fmtR(v):'\u00a0';   // oculto: não mostra nada
 const S = { cli:null, rep:-1, per:'', mont:new Set(), cx:new Set(), grp:new Set(), lin:new Set(), curva:null, st:'', busca:'', sortP:['curva',1], sortX:['cob',-1], view:'cli', visao:'cli', plFab:'', plPer:'', plBusca:'', dist:0, dSt:'', dBusca:'', dSort:['curva',1], dLeit:'est', dTipo:null, dUf:new Set(), dOpen:new Set(), dMarc:new Set(), dSoSel:false, dFils:new Set() };
 
 function indexar(){
@@ -482,7 +482,7 @@ function desenharCliente(){
     return `<tr><td class="cod">${esc(p[0])}</td><td>${esc(p[1])}${p[9]?' <small style="color:var(--nao)">(venda suspensa)</small>':''}</td><td class="n"><b>${P[i][10]}</b></td><td>${esc(cxDe(i))}</td><td class="ap" title="${esc(P[i][5]||'')}">${esc(P[i][5]||'')}</td><td>${esc(p[3])}</td><td class="cod">${esc(p[6])}</td>
       <td><span class="badge ${cls(p[2])}">${p[2]==='Lançamento'?'L':(p[2]||'—')}</span></td>
       <td>${S.cli===null?'—':`<span class="st ${ok?'s':(x&&x.g>0)?'a':'n'}" ${(!ok&&x&&x.g>0)?'title="Comprou e devolveu"':''}>${ok?'Compra':(x&&x.g>0)?'Devolveu':'Não compra'}</span>`}</td>
-      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td class="n">${ok?moeda(x.v):(S.cli===null?'':'<span style="color:#c4c9c6">R$ 0,00</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="12" class="vazio">Nenhum produto na seleção.</td></tr>');
+      <td class="n">${ok?fmtN(x.q):(S.cli===null?'':'<span style="color:#c4c9c6">0</span>')}</td><td class="n">${ok?moeda(x.v):(S.cli===null||!verVal?'':'<span style="color:#c4c9c6">R$ 0,00</span>')}</td><td>${ok&&x.last?serial2str(x.last):''}</td></tr>`;},'<tr><td colspan="12" class="vazio">Nenhum produto na seleção.</td></tr>');
 }
 
 function tipoLojaD(d,l){ return d.cd&&d.cd.includes(l)?'CD':'V'; }
