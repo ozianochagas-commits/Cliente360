@@ -167,6 +167,12 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
   <div class="row">
     <button class="btn sol" id="btnImp">📥 Importar Planilha de Vendas</button>
     <input type="file" id="fileImp" accept=".xlsx,.xls" hidden>
+    <div id="gImpDist" class="row" style="margin:0" hidden>
+      <button class="btn" id="btnImpDist">➕ Importar cadastro de distribuidor</button><input type="file" id="fileDist" accept=".xlsx,.xls" hidden>
+      <button class="btn sol" id="btnImpEst">📦 Importar estoque do distribuidor</button><input type="file" id="fileEst" accept=".xlsx,.xls" hidden>
+    </div>
+  </div>
+  <div class="row">
     <div id="gCli" class="row" style="margin:0">
       <div><label class="f">Representante</label><br><select id="selRep" style="min-width:220px"></select></div>
       <div class="dd"><label class="f">Cliente</label><br>
@@ -175,8 +181,6 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
     </div>
     <div id="gDist" class="row" style="margin:0" hidden>
       <div><label class="f">Distribuidor</label><br><select id="selDist" style="min-width:200px"></select></div>
-      <div><label class="f">&nbsp;</label><br><button class="btn" id="btnImpDist">➕ Importar cadastro de distribuidor</button><input type="file" id="fileDist" accept=".xlsx,.xls" hidden></div>
-      <div><label class="f">&nbsp;</label><br><button class="btn sol" id="btnImpEst">📦 Importar estoque do distribuidor</button><input type="file" id="fileEst" accept=".xlsx,.xls" hidden></div>
       <div id="gLeit"><label class="f">Leitura</label><br><select id="selLeit"><option value="est">Estoque (tem / sem estoque)</option><option value="cad">Cadastro (tem / não tem cadastrado)</option></select></div>
     </div>
     <div id="gPer"><label class="f">Período</label><br><select id="selPer"></select></div>
@@ -437,8 +441,8 @@ function desenhar(){
   else $('hdrCli').innerHTML=cl?`Cliente: <b>${esc(cl[1])} (${esc(cl[0])})</b> · ${esc(cl[2])}-${esc(cl[3])} · Representante: <b>${esc(R[cl[4]])}</b>`:'Escolha um cliente para ver a cobertura das caixas.';
   const plano=S.visao==='plano', dist=S.visao==='dist';
   $('gFiltros').hidden=plano; $('gPer').hidden=plano; $('vPlano').hidden=!plano;
-  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
-  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('tabsCli').hidden=dist;
+  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('gImpDist').hidden=true; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
+  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('gImpDist').hidden=!dist; $('tabsCli').hidden=dist;
   $('vDist').hidden=!dist; $('vCli').hidden=dist||S.view!=='cli'; $('vCx').hidden=dist||S.view!=='cx';
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===S.view));
   if(dist){ desenharDist(); return; }
