@@ -186,7 +186,7 @@ header{padding-right:140px}
   <div class="row">
     <button class="btn sol" id="btnImp">📥 Importar Planilha de Vendas</button>
     <input type="file" id="fileImp" accept=".xlsx,.xls" hidden>
-    <div id="gImpDist" class="row" style="margin:0" hidden>
+    <div id="gImpDist" class="row" style="margin:0">
       <button class="btn" id="btnImpDist">➕ Importar cadastro de distribuidor</button><input type="file" id="fileDist" accept=".xlsx,.xls" hidden>
       <button class="btn sol" id="btnImpEst">📦 Importar estoque do distribuidor</button><input type="file" id="fileEst" accept=".xlsx,.xls" hidden>
     </div>
@@ -463,8 +463,8 @@ function desenhar(){
   else $('hdrCli').innerHTML=cl?`Cliente: <b>${esc(cl[1])} (${esc(cl[0])})</b> · ${esc(cl[2])}-${esc(cl[3])} · Representante: <b>${esc(R[cl[4]])}</b>`:'Escolha um cliente para ver a cobertura das caixas.';
   const plano=S.visao==='plano', dist=S.visao==='dist';
   $('gFiltros').hidden=plano; $('gPer').hidden=plano; $('vPlano').hidden=!plano;
-  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('gImpDist').hidden=true; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
-  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('gImpDist').hidden=!dist; $('tabsCli').hidden=dist;
+  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
+  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('tabsCli').hidden=dist;
   $('vDist').hidden=!dist; $('vCli').hidden=dist||S.view!=='cli'; $('vCx').hidden=dist||S.view!=='cx';
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===S.view));
   if(dist){ desenharDist(); return; }
@@ -863,7 +863,7 @@ $('fileEst').onchange=async e=>{
     d.e=E; d.lojas=[...lojas].sort(); S.dLeit='est'; S.dUf.clear(); S.dTipo=null; S.dOpen.clear();
     try{ localStorage.setItem('euro_estoque_'+d.n,JSON.stringify({e:E,lojas:d.lojas})); }catch(_){}
     if(!d.vendas){ try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){} }
-    desenharChips(); desenhar(); alert(`${d.n}: estoque de ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
+    sincCodDist(); desenharChips(); desenhar(); alert(`${d.n}: estoque de ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
 };
@@ -949,11 +949,13 @@ $('fileDist').onchange=async e=>{
     if(ex>=0){ D[ex].c=c; try{ localStorage.setItem('euro_cad_'+nome,JSON.stringify(c)); }catch(_){} }   // atualiza (mantém vendas e estoque)
     else D.push({n:nome,vendas:0,c});
     try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){}
-    S.dist=D.findIndex(x=>x.n===nome); popularDist(); desenharChips(); desenhar();
+    S.dist=D.findIndex(x=>x.n===nome); sincCodDist(); popularDist(); desenharChips(); desenhar();
     alert(`${nome}: cadastro ${ex>=0?'atualizado':'importado'} — ${Object.keys(c).length} códigos de caixa (${aprox} pelo código parecido${inativos?`, ${inativos} inativos ignorados`:''}).`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
 };
+// mantém a coluna "Cód. Padre Cícero" da visão Fábrica × Cliente igual ao cadastro do distribuidor com vendas
+function sincCodDist(){ const d=D.find(x=>x.vendas); if(!d||!d.c) return; P.forEach((p,i)=>{ if(d.c[i]!==undefined&&d.c[i][0]) p[6]=d.c[i][0]; }); }
 function popularDist(){ $('selDist').innerHTML=D.map((d,i)=>`<option value="${i}" ${i===S.dist?'selected':''}>${esc(d.n)}</option>`).join(''); }
 $('busca').oninput=e=>{S.busca=e.target.value;desenhar();};
 $('buscaCx').oninput=desenhar;
@@ -1050,17 +1052,23 @@ $('fileImp').onchange=async e=>{
     // mesma regra do gerador: código exato -> um dos códigos de "a/b" -> 8 primeiros dígitos (só se forem de uma peça só)
     const pref=new Map(); P.forEach((p,i)=>{ const k=p[0].slice(0,8); pref.set(k,pref.has(k)?-1:i); });
     const resolverPeca=cod=>{ if(pidx.has(cod)) return pidx.get(cod); for(const q of cod.replace(/\s/g,'').split('/')) if(pidx.has(q)) return pidx.get(q); const k=pref.get(cod.slice(0,8)); return (k!==undefined&&k>=0)?k:undefined; };
-    const agg=new Map(); let usadas=0;
+    const agg=new Map(); let usadas=0; const vlAcc=new Map();   // (peça|loja|ano) -> vendido por mês, p/ a visão Fábrica × Distribuidor
     for(const r of rows.slice(1)){
       if(!r[16]) continue; let d=r[15]; d=d instanceof Date?d:(typeof d==='number'?new Date(Date.UTC(1899,11,30)+d*864e5):null); if(!d) continue;
       const rep=String(r[22]||'SEM VENDEDOR').trim(); if(!ridx.has(rep)){ridx.set(rep,R.length);R.push(rep);}
       const cod=String(r[16]).trim(); if(!cidx.has(cod)){cidx.set(cod,C.length);C.push([cod,String(r[17]||'').trim(),String(r[25]||'').trim(),String(r[27]||'').trim(),ridx.get(rep)]);}
       const pi=resolverPeca(String(r[23]||'').trim()); if(pi===undefined) continue; usadas++;
+      { const loja=String(r[1]||'').trim(), ano=d.getUTCFullYear(), kv=pi+'|'+loja+'|'+ano; let m=vlAcc.get(kv); if(!m){ m=new Array(12).fill(0); vlAcc.set(kv,m); } m[d.getUTCMonth()]+=+r[3]||0; }
       const ym=d.toISOString().slice(0,7), k=cidx.get(cod)+'|'+pi+'|'+ym, a=agg.get(k)||[cidx.get(cod),pi,ym,0,0,0,0];
       a[3]+=+r[3]||0; a[4]+=+r[14]||0; a[6]+=Math.max(+r[3]||0,0); a[5]=Math.max(a[5],Math.round((d-Date.UTC(1899,11,30))/864e5)); agg.set(k,a);
     }
-    V=[...agg.values()]; S.cli=null; $('inpCli').value=''; iniciar();
-    alert(`Planilha importada: ${usadas} linhas de peças de caixa.`);
+    V=[...agg.values()]; S.cli=null; $('inpCli').value='';
+    const dv=D.find(x=>x.vendas);
+    if(dv&&vlAcc.size){ let ano=0; vlAcc.forEach((m,kv)=>{ ano=Math.max(ano,+kv.split('|')[2]); }); const VL={}; let nm=0;
+      vlAcc.forEach((m,kv)=>{ const [pi,loja,y]=kv.split('|'); if(+y!==ano||!m.some(x=>x)||!loja) return; (VL[pi]=VL[pi]||{})[loja]=m.map(x=>Math.round(x*1000)/1000); m.forEach((x,i)=>{ if(x&&i+1>nm) nm=i+1; }); });
+      dv.vl=VL; dv.nm=nm; }
+    iniciar();
+    alert(`Planilha importada: ${usadas} linhas de peças de caixa. A visão Fábrica × Distribuidor também foi atualizada.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
 };
