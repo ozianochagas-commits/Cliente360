@@ -787,7 +787,7 @@ $('plTb').addEventListener('click',e=>{
   if(de&&confirm('Excluir este plano?')){ PL=PL.filter(x=>x.id!==de.dataset.pd); salvarPl(); desenharPlano(); nuvemExcluirPlano(de.dataset.pd); }
 });
 $('plAtualizar').onclick=()=>nuvemCarregar();
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) nuvemCarregar(); });   // ao voltar para a aba, busca o que outros cadastraram
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ nuvemCarregar(); nuvemCarregarImports(); } });   // ao voltar para a aba, busca o que outros cadastraram
 $('plExp').onclick=()=>baixar(S._rowsPl.map(p=>[p.uf,p.fab,p.nome,p.cod,PER[p.per||'ANO'][2],p.fat,p.meta,p.falta,+p.pct.toFixed(1),p.rebate,p.faltaR,+p.pctR.toFixed(1)]),
   ['UF','Fábrica','Plano / cliente','Cód. cliente','Período','Faturado','Meta plano','Falta plano','% Plano','Meta rebate','Falta rebate','% Rebate'],'plano_de_negocio.xlsx');
 
@@ -867,7 +867,7 @@ $('fileEst').onchange=async e=>{
     d.e=E; d.lojas=[...lojas].sort(); S.dLeit='est'; S.dUf.clear(); S.dTipo=null; S.dOpen.clear();
     try{ localStorage.setItem('euro_estoque_'+d.n,JSON.stringify({e:E,lojas:d.lojas})); }catch(_){}
     if(!d.vendas){ try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){} }
-    regImport('estoque',`${d.n}: estoque importado com sucesso! ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
+    regImport('estoque',`${d.n}: estoque importado com sucesso! ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`,d.n,{e:serPI(E),lojas:d.lojas,c:d.vendas?undefined:serPI(d.c)});
     sincCodDist(); desenharChips(); desenhar(); alert(`${d.n}: estoque de ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
@@ -955,7 +955,7 @@ $('fileDist').onchange=async e=>{
     else D.push({n:nome,vendas:0,c});
     try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){}
     S.dist=D.findIndex(x=>x.n===nome); sincCodDist(); popularDist(); desenharChips(); desenhar();
-    regImport('cadastro',`${nome}: cadastro ${ex>=0?'atualizado':'importado'} com sucesso! ${Object.keys(c).length} códigos de caixa.`);
+    regImport('cadastro',`${nome}: cadastro ${ex>=0?'atualizado':'importado'} com sucesso! ${Object.keys(c).length} códigos de caixa.`,nome,{c:serPI(c)});
     alert(`${nome}: cadastro ${ex>=0?'atualizado':'importado'} — ${Object.keys(c).length} códigos de caixa (${aprox} pelo código parecido${inativos?`, ${inativos} inativos ignorados`:''}).`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
@@ -1051,8 +1051,48 @@ $('btnExpCx').onclick=()=>baixar(S._rowsX.map(l=>[l.nome,l.cod,l.cid,l.rep,l.n,l
 // ---- registro e aviso (ao passar o mouse) da última importação de cada botão
 const IMP_ROT={vendas:'📥 VENDAS',cadastro:'➕ CADASTRO',estoque:'📦 ESTOQUE'};
 const fmtDH=ms=>new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-function regImport(tipo,msg){ try{ localStorage.setItem('euro_imp_'+tipo,JSON.stringify({t:Date.now(),msg:msg||''})); }catch(_){} }
-function lerImport(tipo){ try{ return JSON.parse(localStorage.getItem('euro_imp_'+tipo)||'null'); }catch(_){ return null; } }
+// As importações ficam no sistema (Supabase): quem abrir o site vê os mesmos dados e a mesma data. O navegador guarda só uma cópia.
+const IMP_NUVEM={}, IMP_APLICADO={};   // chave -> registro da nuvem / carimbo de data já aplicado nesta tela
+const pcode=i=>P[i][0], pidxMap=()=>new Map(P.map((p,i)=>[p[0],i]));
+const serPI=o=>{ const r={}; Object.keys(o||{}).forEach(i=>{ if(P[i]) r[pcode(i)]=o[i]; }); return r; };     // índice da peça -> código (seguro se a base for regerada)
+const desPI=o=>{ const m=pidxMap(), r={}; Object.keys(o||{}).forEach(k=>{ const i=m.get(k); if(i!==undefined) r[i]=o[k]; }); return r; };
+function serVendas(){ const dv=D.find(x=>x.vendas)||{};
+  return {V:V.map(v=>[C[v[0]][0],pcode(v[1]),v[2],v[3],v[4],v[5],v[6]]),C:C.map(c=>[c[0],c[1],c[2],c[3],R[c[4]]]),vl:serPI(dv.vl),nm:dv.nm||0}; }
+function aplVendas(d){
+  const cod=S.cli!==null&&C[S.cli]?C[S.cli][0]:null, m=pidxMap(), rn=[], rix=new Map(), cn=[], cix=new Map();
+  d.C.forEach(c=>{ if(!rix.has(c[4])){ rix.set(c[4],rn.length); rn.push(c[4]); } cix.set(c[0],cn.length); cn.push([c[0],c[1],c[2],c[3],rix.get(c[4])]); });
+  const nv=[]; d.V.forEach(v=>{ const ci=cix.get(v[0]), pi=m.get(v[1]); if(ci!==undefined&&pi!==undefined) nv.push([ci,pi,v[2],v[3],v[4],v[5],v[6]]); });
+  V=nv; C=cn; R=rn;
+  const dv=D.find(x=>x.vendas); if(dv&&d.vl&&Object.keys(d.vl).length){ dv.vl=desPI(d.vl); dv.nm=d.nm; }
+  const k=cod===null?-1:C.findIndex(c=>c[0]===cod); S.cli=k>=0?k:null; if(k<0) $('inpCli').value='';
+}
+function aplImport(r){ const d=r.dados; if(!d) return;
+  if(r.tipo==='vendas'){ aplVendas(d); return; }
+  let x=D.find(z=>z.n===r.nome); if(!x){ x={n:r.nome,vendas:0,c:{}}; D.push(x); }
+  if(r.tipo==='cadastro') x.c=desPI(d.c);
+  else if(r.tipo==='estoque'){ x.e=desPI(d.e); x.lojas=d.lojas||[]; if(d.c){ const c=desPI(d.c); Object.keys(c).forEach(i=>{ if(!x.c[i]) x.c[i]=c[i]; }); } }
+}
+function regImport(tipo,msg,nome,dados){
+  const quando=new Date(), chave=tipo==='vendas'?'vendas':tipo+':'+nome;
+  try{ localStorage.setItem('euro_imp_'+tipo,JSON.stringify({t:quando.getTime(),msg:msg||''})); }catch(_){}
+  const reg={chave,tipo,nome:nome||'',importado_em:quando.toISOString(),mensagem:msg||'',dados:dados};
+  IMP_NUVEM[chave]=reg; IMP_APLICADO[chave]=reg.importado_em;
+  sb('euro_importacoes?on_conflict=chave',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([reg])})
+    .catch(e=>alert('Importado, mas não consegui compartilhar com os outros usuários ('+e.message+'). Fica salvo só neste navegador.'));
+}
+function lerImport(tipo){ let best=null; try{ best=JSON.parse(localStorage.getItem('euro_imp_'+tipo)||'null'); }catch(_){}
+  Object.values(IMP_NUVEM).filter(r=>r.tipo===tipo).forEach(r=>{ const t=Date.parse(r.importado_em); if(!best||t>best.t) best={t,msg:r.mensagem}; });
+  return best; }
+let _impCarregando=false;
+async function nuvemCarregarImports(){
+  if(_impCarregando) return; _impCarregando=true;
+  try{
+    const lista=await sb('euro_importacoes?select=*&order=importado_em.asc'); let mudou=false;
+    for(const r of (lista||[])){ IMP_NUVEM[r.chave]=r; if(IMP_APLICADO[r.chave]===r.importado_em) continue; try{ aplImport(r); IMP_APLICADO[r.chave]=r.importado_em; mudou=true; }catch(e){ console.warn('importação '+r.chave+':',e); } }
+    if(mudou){ sincCodDist(); iniciar(); }
+  }catch(e){ console.warn('Não consegui buscar as importações do sistema:',e.message); }
+  _impCarregando=false;
+}
 (function(){
   const tip=document.createElement('div'); tip.id='tipImp'; tip.hidden=true; document.body.appendChild(tip);
   [['btnImp','vendas'],['btnImpDist','cadastro'],['btnImpEst','estoque']].forEach(([id,tipo])=>{
@@ -1092,7 +1132,7 @@ $('fileImp').onchange=async e=>{
       vlAcc.forEach((m,kv)=>{ const [pi,loja,y]=kv.split('|'); if(+y!==ano||!m.some(x=>x)||!loja) return; (VL[pi]=VL[pi]||{})[loja]=m.map(x=>Math.round(x*1000)/1000); m.forEach((x,i)=>{ if(x&&i+1>nm) nm=i+1; }); });
       dv.vl=VL; dv.nm=nm; }
     iniciar();
-    regImport('vendas',`Planilha de vendas importada com sucesso! ${usadas} linhas de peças de caixa.`);
+    regImport('vendas',`Planilha de vendas importada com sucesso! ${usadas} linhas de peças de caixa.`,'',serVendas());
     alert(`Planilha importada: ${usadas} linhas de peças de caixa. A visão Fábrica × Distribuidor também foi atualizada.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
@@ -1124,6 +1164,7 @@ function restaurarEstado(){
 ['click','change','input'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(salvarEstado,0)));
 iniciar();
 nuvemCarregar();
+nuvemCarregarImports();
 </script>
 </body>
 </html>
