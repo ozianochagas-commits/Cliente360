@@ -1083,6 +1083,21 @@ function regImport(tipo,msg,nome,dados){
 function lerImport(tipo){ let best=null; try{ best=JSON.parse(localStorage.getItem('euro_imp_'+tipo)||'null'); }catch(_){}
   Object.values(IMP_NUVEM).filter(r=>r.tipo===tipo).forEach(r=>{ const t=Date.parse(r.importado_em); if(!best||t>best.t) best={t,msg:r.mensagem}; });
   return best; }
+// Importações feitas ANTES do compartilhamento ficaram só neste navegador: envia para o sistema (uma vez) para os outros usuários verem também.
+async function migrarLocalParaNuvem(){
+  const tem=k=>{ try{ return localStorage.getItem(k)!==null; }catch(_){ return false; } };
+  const envia=async(tipo,nome,dados)=>{
+    const chave=tipo+':'+nome; if(IMP_NUVEM[chave]) return;
+    let loc=null; try{ loc=JSON.parse(localStorage.getItem('euro_imp_'+tipo)||'null'); }catch(_){}
+    const reg={chave,tipo,nome,importado_em:new Date(loc?loc.t:Date.now()).toISOString(),mensagem:loc&&loc.msg?loc.msg:`${nome}: importado antes do compartilhamento.`,dados};
+    try{ await sb('euro_importacoes?on_conflict=chave',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([reg])}); IMP_NUVEM[chave]=reg; IMP_APLICADO[chave]=reg.importado_em; }
+    catch(e){ console.warn('envio de '+chave+':',e.message); }
+  };
+  for(const d of D){
+    if(tem('euro_estoque_'+d.n)&&d.e&&Object.keys(d.e).length) await envia('estoque',d.n,{e:serPI(d.e),lojas:d.lojas||[],c:d.vendas?undefined:serPI(d.c)});
+    if((d.vendas?tem('euro_cad_'+d.n):true)&&tem(d.vendas?'euro_cad_'+d.n:'euro_dist_extra')&&d.c&&Object.keys(d.c).length) await envia('cadastro',d.n,{c:serPI(d.c)});
+  }
+}
 let _impCarregando=false;
 async function nuvemCarregarImports(){
   if(_impCarregando) return; _impCarregando=true;
@@ -1090,6 +1105,7 @@ async function nuvemCarregarImports(){
     const lista=await sb('euro_importacoes?select=*&order=importado_em.asc'); let mudou=false;
     for(const r of (lista||[])){ IMP_NUVEM[r.chave]=r; if(IMP_APLICADO[r.chave]===r.importado_em) continue; try{ aplImport(r); IMP_APLICADO[r.chave]=r.importado_em; mudou=true; }catch(e){ console.warn('importação '+r.chave+':',e); } }
     if(mudou){ sincCodDist(); iniciar(); }
+    await migrarLocalParaNuvem();
   }catch(e){ console.warn('Não consegui buscar as importações do sistema:',e.message); }
   _impCarregando=false;
 }
