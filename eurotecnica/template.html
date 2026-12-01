@@ -174,7 +174,7 @@ header{padding-right:140px}
 <div class="wrap">
 <div class="topo360"><div class="marca" aria-hidden="true"><img src="logo.png" alt=""><i class="ponto"></i></div>
 <div class="menuTop"><select id="selVisao" aria-label="Visão">
-  <option value="cli">🎯&nbsp; Fábrica × Cliente</option>
+  <option value="cli">🎯&nbsp; Distribuidor × Cliente</option>
   <option value="dist">🏭&nbsp; Fábrica × Distribuidor</option>
   <option value="plano">📋&nbsp; Plano de Negócio</option></select></div>
 <header>
@@ -954,7 +954,7 @@ $('fileDist').onchange=async e=>{
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
 };
-// mantém a coluna "Cód. Padre Cícero" da visão Fábrica × Cliente igual ao cadastro do distribuidor com vendas
+// mantém a coluna "Cód. Padre Cícero" da visão Distribuidor × Cliente igual ao cadastro do distribuidor com vendas
 function sincCodDist(){ const d=D.find(x=>x.vendas); if(!d||!d.c) return; P.forEach((p,i)=>{ if(d.c[i]!==undefined&&d.c[i][0]) p[6]=d.c[i][0]; }); }
 function popularDist(){ $('selDist').innerHTML=D.map((d,i)=>`<option value="${i}" ${i===S.dist?'selected':''}>${esc(d.n)}</option>`).join(''); }
 $('busca').oninput=e=>{S.busca=e.target.value;desenhar();};
