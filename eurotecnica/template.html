@@ -150,10 +150,26 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .modal small{color:var(--cinza)}
 @media(max-width:800px){.pg{grid-template-columns:1fr}.kpis,.curvas{grid-template-columns:repeat(2,1fr)}.dd ul{min-width:260px}#vCli .kpis{grid-template-columns:repeat(2,1fr)}}
+
+/* logo no topo: selo claro (a marca é verde-escuro), entrada suave, brilho que passa de tempos em tempos e anel pulsando no ponto vermelho */
+.topo360{position:relative}
+header{padding-right:190px}
+.marca{position:absolute;right:22px;top:50%;transform:translateY(-52%);width:150px;height:96px;border-radius:14px;background:#f7f7f7;overflow:hidden;z-index:2;
+  box-shadow:0 0 0 2px rgba(0,154,78,.6),0 8px 24px rgba(0,0,0,.55),0 0 28px rgba(0,154,78,.28);animation:marcaIn .9s cubic-bezier(.2,.8,.2,1) both,marcaGlow 4.5s ease-in-out 1s infinite}
+.marca img{width:100%;height:100%;object-fit:contain;display:block}
+.marca::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);transform:translateX(-130%);animation:marcaBrilho 5s ease-in-out 1.4s infinite}
+.marca .ponto{position:absolute;left:79.5%;top:69.1%;width:15%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #e53935;opacity:0;animation:marcaPonto 2.5s ease-out 1.6s infinite}
+@keyframes marcaIn{from{opacity:0;transform:translateY(-52%) scale(.82) rotate(-3deg)}to{opacity:1;transform:translateY(-52%) scale(1) rotate(0)}}
+@keyframes marcaBrilho{0%,55%{transform:translateX(-130%)}85%,100%{transform:translateX(130%)}}
+@keyframes marcaPonto{0%{opacity:.9;transform:translate(-50%,-50%) scale(.9)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
+@keyframes marcaGlow{0%,100%{box-shadow:0 0 0 2px rgba(0,154,78,.6),0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(0,154,78,.2)}50%{box-shadow:0 0 0 2px rgba(0,154,78,.9),0 8px 24px rgba(0,0,0,.55),0 0 34px rgba(0,154,78,.5)}}
+@media(max-width:800px){.marca{width:92px;height:59px;right:12px;border-radius:10px}header{padding-right:120px}}
+@media(prefers-reduced-motion:reduce){.marca,.marca::after,.marca .ponto{animation:none}.marca .ponto{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="topo360"><div class="marca" aria-hidden="true"><img src="logo.png" alt=""><i class="ponto"></i></div>
 <div class="menuTop"><select id="selVisao" aria-label="Visão">
   <option value="cli">🎯&nbsp; Fábrica × Cliente</option>
   <option value="dist">🏭&nbsp; Fábrica × Distribuidor</option>
@@ -162,7 +178,7 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
   <h1>Cliente <span>360</span> · Eurotécnica</h1>
   <small>Estudo de cobertura por caixa de câmbio e curva — Supervisão de Vendas · Região Nordeste</small>
   <small id="hdrCli"></small>
-</header>
+</header></div>
 <div class="painel">
   <div class="row">
     <button class="btn sol" id="btnImp">📥 Importar Planilha de Vendas</button>
