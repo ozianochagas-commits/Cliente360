@@ -166,6 +166,10 @@ header{padding-right:140px}
 @keyframes marcaBrilho{0%,50%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @keyframes marcaPonto{0%{opacity:.9;transform:translate(-50%,-50%) scale(.9)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
 @keyframes marcaGlow{0%,100%{box-shadow:0 0 0 2px rgba(0,154,78,.6),0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(0,154,78,.2)}50%{box-shadow:0 0 0 2px rgba(0,154,78,.9),0 8px 24px rgba(0,0,0,.55),0 0 34px rgba(0,154,78,.5)}}
+
+/* aviso ao passar o mouse nos botões de importação: data da última importação */
+#tipImp{position:fixed;z-index:50;background:#fff;color:#111;border:1px solid #333;border-radius:4px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:380px;pointer-events:none}
+#tipImp b{font-weight:800}#tipImp .nada{color:#6b7280}
 @media(max-width:800px){.marca{width:72px;height:46px;right:12px;border-radius:9px}header{padding-right:96px}}
 @media(prefers-reduced-motion:reduce){.marca.tocar,.marca.tocar::after,.marca.tocar .ponto{animation:none}.marca .ponto{display:none}}
 </style>
@@ -863,6 +867,7 @@ $('fileEst').onchange=async e=>{
     d.e=E; d.lojas=[...lojas].sort(); S.dLeit='est'; S.dUf.clear(); S.dTipo=null; S.dOpen.clear();
     try{ localStorage.setItem('euro_estoque_'+d.n,JSON.stringify({e:E,lojas:d.lojas})); }catch(_){}
     if(!d.vendas){ try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){} }
+    regImport('estoque',`${d.n}: estoque importado com sucesso! ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
     sincCodDist(); desenharChips(); desenhar(); alert(`${d.n}: estoque de ${Object.keys(E).length} códigos de caixa em ${lojas.size} lojas.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
@@ -950,6 +955,7 @@ $('fileDist').onchange=async e=>{
     else D.push({n:nome,vendas:0,c});
     try{ localStorage.setItem('euro_dist_extra',JSON.stringify(D.filter(x=>!x.vendas).map(x=>Object.assign({},x,{e:undefined,lojas:undefined})))); }catch(_){}
     S.dist=D.findIndex(x=>x.n===nome); sincCodDist(); popularDist(); desenharChips(); desenhar();
+    regImport('cadastro',`${nome}: cadastro ${ex>=0?'atualizado':'importado'} com sucesso! ${Object.keys(c).length} códigos de caixa.`);
     alert(`${nome}: cadastro ${ex>=0?'atualizado':'importado'} — ${Object.keys(c).length} códigos de caixa (${aprox} pelo código parecido${inativos?`, ${inativos} inativos ignorados`:''}).`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
@@ -1042,6 +1048,24 @@ $('btnExp').onclick=()=>{
 $('btnExpCx').onclick=()=>baixar(S._rowsX.map(l=>[l.nome,l.cod,l.cid,l.rep,l.n,l.tot,+l.cob.toFixed(1),l.last?serial2str(l.last):'']),['Cliente','Código','Cidade','Representante','Códigos comprados','Códigos na seleção','Cobertura %','Última compra'],'caixa_x_clientes.xlsx');
 
 // ---- importar nova planilha de vendas (mesmo layout "Base Dados")
+// ---- registro e aviso (ao passar o mouse) da última importação de cada botão
+const IMP_ROT={vendas:'📥 VENDAS',cadastro:'➕ CADASTRO',estoque:'📦 ESTOQUE'};
+const fmtDH=ms=>new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function regImport(tipo,msg){ try{ localStorage.setItem('euro_imp_'+tipo,JSON.stringify({t:Date.now(),msg:msg||''})); }catch(_){} }
+function lerImport(tipo){ try{ return JSON.parse(localStorage.getItem('euro_imp_'+tipo)||'null'); }catch(_){ return null; } }
+(function(){
+  const tip=document.createElement('div'); tip.id='tipImp'; tip.hidden=true; document.body.appendChild(tip);
+  [['btnImp','vendas'],['btnImpDist','cadastro'],['btnImpEst','estoque']].forEach(([id,tipo])=>{
+    const b=$(id);
+    b.addEventListener('mouseenter',()=>{
+      const r=lerImport(tipo);
+      tip.innerHTML=r?`<b>Última importação: ${fmtDH(r.t)}</b><br>${IMP_ROT[tipo]} — importado em ${fmtDH(r.t)}${r.msg?`<br>${esc(r.msg)}`:''}`:`<span class="nada">Nenhuma importação registrada neste navegador ainda.</span>`;
+      tip.hidden=false; const bb=b.getBoundingClientRect(); const w=tip.offsetWidth;
+      tip.style.top=(bb.bottom+6)+'px'; tip.style.left=Math.max(8,Math.min(bb.left,innerWidth-w-8))+'px';
+    });
+    b.addEventListener('mouseleave',()=>{ tip.hidden=true; });
+  });
+})();
 $('btnImp').onclick=()=>$('fileImp').click();
 $('fileImp').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -1068,6 +1092,7 @@ $('fileImp').onchange=async e=>{
       vlAcc.forEach((m,kv)=>{ const [pi,loja,y]=kv.split('|'); if(+y!==ano||!m.some(x=>x)||!loja) return; (VL[pi]=VL[pi]||{})[loja]=m.map(x=>Math.round(x*1000)/1000); m.forEach((x,i)=>{ if(x&&i+1>nm) nm=i+1; }); });
       dv.vl=VL; dv.nm=nm; }
     iniciar();
+    regImport('vendas',`Planilha de vendas importada com sucesso! ${usadas} linhas de peças de caixa.`);
     alert(`Planilha importada: ${usadas} linhas de peças de caixa. A visão Fábrica × Distribuidor também foi atualizada.`);
   }catch(err){ alert('Não consegui importar: '+err.message); }
   e.target.value='';
