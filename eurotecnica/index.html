@@ -156,14 +156,14 @@ tr.tot td{background:var(--verde);color:#fff;font-weight:800}
 header{padding-right:140px}
 .marca{position:absolute;right:22px;top:50%;transform:translateY(-52%);width:104px;height:67px;border-radius:11px;background:#f7f7f7;overflow:hidden;z-index:2;
   box-shadow:0 0 0 2px rgba(0,154,78,.6),0 6px 18px rgba(0,0,0,.55),0 0 16px rgba(0,154,78,.25)}
-.marca.tocar{animation:marcaIn .7s cubic-bezier(.2,.8,.2,1) both,marcaGlow 2.6s ease-in-out}
+.marca.tocar{animation:marcaIn .7s cubic-bezier(.2,.8,.2,1) both,marcaGlow 5.5s ease-in-out 2}
 .marca img{width:100%;height:100%;object-fit:contain;display:block}
 .marca::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);transform:translateX(-130%)}
-.marca.tocar::after{animation:marcaBrilho 1.5s ease-in-out .6s both}
+.marca.tocar::after{animation:marcaBrilho 3.5s ease-in-out .6s 3 both}
 .marca .ponto{position:absolute;left:79.5%;top:69.1%;width:15%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #e53935;opacity:0}
-.marca.tocar .ponto{animation:marcaPonto 1.1s ease-out .8s 2 both}
+.marca.tocar .ponto{animation:marcaPonto 1.3s ease-out .8s 8 both}
 @keyframes marcaIn{from{opacity:0;transform:translateY(-52%) scale(.82) rotate(-3deg)}to{opacity:1;transform:translateY(-52%) scale(1) rotate(0)}}
-@keyframes marcaBrilho{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+@keyframes marcaBrilho{0%,50%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @keyframes marcaPonto{0%{opacity:.9;transform:translate(-50%,-50%) scale(.9)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
 @keyframes marcaGlow{0%,100%{box-shadow:0 0 0 2px rgba(0,154,78,.6),0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(0,154,78,.2)}50%{box-shadow:0 0 0 2px rgba(0,154,78,.9),0 8px 24px rgba(0,0,0,.55),0 0 34px rgba(0,154,78,.5)}}
 @media(max-width:800px){.marca{width:72px;height:46px;right:12px;border-radius:9px}header{padding-right:96px}}
