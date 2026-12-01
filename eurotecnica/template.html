@@ -463,8 +463,8 @@ function desenhar(){
   else $('hdrCli').innerHTML=cl?`Cliente: <b>${esc(cl[1])} (${esc(cl[0])})</b> · ${esc(cl[2])}-${esc(cl[3])} · Representante: <b>${esc(R[cl[4]])}</b>`:'Escolha um cliente para ver a cobertura das caixas.';
   const plano=S.visao==='plano', dist=S.visao==='dist';
   $('gFiltros').hidden=plano; $('gPer').hidden=plano; $('vPlano').hidden=!plano;
-  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
-  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('tabsCli').hidden=dist;
+  if(plano){ $('hdrCli').textContent='Metas de plano e de rebate por fábrica e cliente — faturado das vendas ou digitado.'; $('gCli').hidden=true; $('gDist').hidden=true; $('gImpDist').hidden=true; $('btnImp').hidden=false; $('tabsCli').hidden=true; $('vCli').hidden=true; $('vDist').hidden=true; $('vCx').hidden=true; desenharPlano(); return; }
+  $('gCli').hidden=dist; $('gDist').hidden=!dist; $('gImpDist').hidden=dist; $('btnImp').hidden=dist; $('tabsCli').hidden=dist;
   $('vDist').hidden=!dist; $('vCli').hidden=dist||S.view!=='cli'; $('vCx').hidden=dist||S.view!=='cx';
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===S.view));
   if(dist){ desenharDist(); return; }
